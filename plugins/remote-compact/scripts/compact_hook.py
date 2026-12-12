@@ -3,7 +3,7 @@
 
 PreCompact        log the event; if a fallback is pending (rcompact skill) and trigger=auto,
                   print its focus text: on exit 0, PreCompact stdout becomes summary instructions.
-PostCompact       log the event, write compact-reports/<ts>-compact-report.md at once, and arm a
+PostCompact       log the event, write reports-compact/<ts>-compact-report.md at once, and arm a
                   restore reminder when the compaction was forced through /autocompact. Claude Code
                   writes the transcript's compact_boundary line (tokens after, duration) only after
                   this hook returns, so a detached `--finish <job>` process waits for that line
@@ -12,7 +12,8 @@ UserPromptSubmit  (a) a prompt that starts with /compact was NOT executed — ex
                   never reach this hook — so run the rcompact planner here and hand Claude its
                   instructions to relay (no tool call, so no permission prompt);
                   (b) otherwise, deliver a pending "/autocompact <previous>" reminder once.
-SessionStart      drop stale fallback state.
+SessionStart      drop stale fallback state, and move reports left in the pre-1.0.2 folder
+                  compact-reports/ to reports-compact/ (rc.migrate_reports; PostCompact does it too).
 
 Nothing is printed except the PreCompact focus text and the UserPromptSubmit JSON.
 State: <project>/.claude/remote-compact/{events.jsonl,pending.json,restore.json,errors.log}
@@ -164,7 +165,8 @@ def finish(job_path: Path) -> None:
             "compact_summary": job.get("summary") or ""}
     history = _history(rc.read_jsonl(sdir / "events.jsonl"), record.get("session_id"))
     import compact_report
-    Path(record["report"]).write_text(compact_report.render(full, history), encoding="utf-8")
+    # a SessionStart in another window may have migrated the report folder while this job waited
+    rc.current_report_path(record["report"]).write_text(compact_report.render(full, history), encoding="utf-8")
 
 
 def user_prompt_submit(payload: dict, sdir: Path) -> None:
@@ -197,7 +199,8 @@ def user_prompt_submit(payload: dict, sdir: Path) -> None:
                       "(/autocompact saved 100k for this model in their user settings). Then answer normally.")
 
 
-def session_start(payload: dict, sdir: Path) -> None:
+def session_start(payload: dict, project: Path, sdir: Path) -> None:
+    rc.migrate_reports(project)           # no-op unless a pre-1.0.2 compact-reports/ folder exists
     _pending(sdir, None)                  # side effect: removes a stale pending.json
     r = rc.read_json(sdir / "restore.json")
     if r and time.time() - float(r.get("created", 0)) > 7 * 24 * 3600:
@@ -233,7 +236,7 @@ def main() -> int:
         elif event == "UserPromptSubmit":
             user_prompt_submit(payload, sdir)
         elif event == "SessionStart":
-            session_start(payload, sdir)
+            session_start(payload, project, sdir)
     except Exception:
         try:
             sdir.mkdir(parents=True, exist_ok=True)

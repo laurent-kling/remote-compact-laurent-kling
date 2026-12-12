@@ -2,7 +2,7 @@
 
 Run `/compact` from the **Claude iPhone app** (Remote Control) on a Claude Code session hosted on Windows, macOS or Linux, and keep a written record of every compaction.
 
-- **One report per compaction**, manual or automatic, from the phone or the terminal. It goes to `compact-reports/<yyyymmdd-hhmmss>-compact-report.md` in the project and holds the tokens before and after, the duration, the trigger, the summary Claude kept and three Mermaid diagrams.
+- **One report per compaction**, manual or automatic, from the phone or the terminal. It goes to `reports-compact/<yyyymmdd-hhmmss>-compact-report.md` in the project. Reports from 1.0.0 and 1.0.1 in `compact-reports/` are moved there automatically. Each report holds the tokens before and after, the duration, the trigger, the summary Claude kept and three Mermaid diagrams.
 - **A fallback when `/compact` arrives as plain text.** The `UserPromptSubmit` hook detects it and Claude lists the official commands to send: `/autocompact 100k`, then any message, then a reminder to restore your previous window.
 - **It never writes your settings.**
 

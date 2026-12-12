@@ -12,7 +12,7 @@
       "name": "remote-compact",
       "source": "./plugins/remote-compact",
       "description": "Run /compact from the Claude iPhone app (Remote Control) on macOS, Windows and Linux, with a Markdown + Mermaid report for every compaction.",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": {
         "name": "Laurent Kling"
       },

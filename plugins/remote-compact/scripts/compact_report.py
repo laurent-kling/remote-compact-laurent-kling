@@ -1,6 +1,7 @@
 """Markdown + Mermaid report for one compaction (for Typora). Standard library only.
 
-write(project, record, history) -> Path of compact-reports/<yyyymmdd-hhmmss>-compact-report.md
+write(project, record, history) -> Path of reports-compact/<yyyymmdd-hhmmss>-compact-report.md
+(reports left in the pre-1.0.2 folder compact-reports/ are migrated first, see rc_common.migrate_reports)
 
 record  : the PostCompact event written by compact_hook.py (see that module for fields)
 history : every PostCompact event of the same session, oldest first (record included)
@@ -14,7 +15,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from rc_common import REPORTS_DIRNAME, human_tokens, stamp
+from rc_common import REPORTS_DIRNAME, free_report_path, human_tokens, migrate_reports, stamp
 
 MAX_SUMMARY_CHARS = 20_000
 
@@ -133,13 +134,9 @@ def render(record: dict, history: list[dict]) -> str:
 
 
 def write(project: Path, record: dict, history: list[dict]) -> Path:
+    migrate_reports(project)
     folder = project / REPORTS_DIRNAME
     folder.mkdir(parents=True, exist_ok=True)
-    base = record.get("ts") or stamp()
-    path = folder / f"{base}-compact-report.md"
-    n = 2
-    while path.exists():
-        path = folder / f"{base}-{n}-compact-report.md"
-        n += 1
+    path = free_report_path(folder, f"{record.get('ts') or stamp()}-compact-report.md")
     path.write_text(render(record, history), encoding="utf-8")
     return path

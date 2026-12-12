@@ -71,7 +71,7 @@ def plan(session_id: str | None, focus: str, transcript: str | None, project: Pa
             f"Context now: {rc.human_tokens(tokens)} tokens; your auto-compact window is already {previous}.",
             "Send any short message (for example: ok). Claude Code compacts before answering it"
             + (", using your focus text" if focus else "") + ". No /autocompact change is needed.",
-            "A report with Mermaid graphs will be written to compact-reports/ in the project."]
+            f"A report with Mermaid graphs will be written to {rc.REPORTS_DIRNAME}/ in the project."]
         return result
     result["messages"] = [
         f"Context now: {rc.human_tokens(tokens)} tokens on {model or 'the current model'}; "
@@ -81,7 +81,7 @@ def plan(session_id: str | None, focus: str, transcript: str | None, project: Pa
         + (", using your focus text" if focus else "") + ".",
         f"3. When the next reply reminds you, send: /autocompact {previous}  (/autocompact saves the "
         "value for this model in your user settings, so this puts your window back).",
-        "A report with Mermaid graphs will be written to compact-reports/ in the project."]
+        f"A report with Mermaid graphs will be written to {rc.REPORTS_DIRNAME}/ in the project."]
     return result
 
 

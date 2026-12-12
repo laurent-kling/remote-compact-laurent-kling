@@ -8,12 +8,16 @@ from __future__ import annotations
 import json
 import os
 import platform
+import shutil
 import sys
 from datetime import datetime
 from pathlib import Path
 
 STATE_DIRNAME = os.path.join(".claude", "remote-compact")
-REPORTS_DIRNAME = "compact-reports"
+REPORTS_DIRNAME = "reports-compact"
+LEGACY_REPORTS_DIRNAMES = ("compact-reports",)     # used up to 1.0.1; see migrate_reports()
+REPORT_SUFFIX = "-compact-report.md"
+_OS_JUNK = {".DS_Store", "Thumbs.db", "desktop.ini"}
 MIN_WINDOW = 100_000          # smallest auto-compact window Claude Code accepts (docs: model-config)
 TRIGGER_RATIO = 0.70          # below ~70% of the window, compaction is not expected to fire
 
@@ -45,6 +49,84 @@ def state_dir(project: Path, create: bool = True) -> Path:
     if create:
         d.mkdir(parents=True, exist_ok=True)
     return d
+
+
+def free_report_path(folder: Path, name: str) -> Path:
+    """folder/name, or the first free <base>-N-compact-report.md (N = 2, 3, …) if that name is taken."""
+    path = folder / name
+    base = name[: -len(REPORT_SUFFIX)] if name.endswith(REPORT_SUFFIX) else Path(name).stem
+    tail = REPORT_SUFFIX if name.endswith(REPORT_SUFFIX) else Path(name).suffix
+    n = 2
+    while path.exists():
+        path = folder / f"{base}-{n}{tail}"
+        n += 1
+    return path
+
+
+def migrate_reports(project: Path) -> int:
+    """Move reports written by remote-compact <= 1.0.1 from <project>/compact-reports/ to
+    <project>/reports-compact/. Returns the number of reports moved; never raises.
+
+    - Only files named *-compact-report.md move. Anything else the user put in the old folder stays,
+      and so does the old folder in that case.
+    - If the new folder does not exist yet and the old one holds only reports (plus OS junk such as
+      .DS_Store), the old folder is renamed in one step.
+    - Otherwise reports move one by one. A report never overwrites one already in the new folder;
+      it takes the next free -N suffix instead.
+    - A file that cannot be moved (for example, open in another program on Windows) stays where it
+      is and is retried on the next run. The old folder is removed once only OS junk is left in it.
+    """
+    new = project / REPORTS_DIRNAME
+    moved = 0
+    for name in LEGACY_REPORTS_DIRNAMES:
+        old = project / name
+        try:
+            if not old.is_dir() or old.is_symlink():
+                continue
+            entries = list(old.iterdir())
+        except OSError:
+            continue
+        reports = [p for p in entries if p.is_file() and p.name.endswith(REPORT_SUFFIX)]
+        others = [p for p in entries if p not in reports and p.name not in _OS_JUNK]
+        if not reports:
+            continue
+        if not new.exists() and not others:
+            try:
+                old.rename(new)
+                moved += len(reports)
+                continue
+            except OSError:
+                pass                                   # fall back to moving file by file
+        try:
+            new.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            continue
+        for src in sorted(reports):
+            try:
+                shutil.move(str(src), str(free_report_path(new, src.name)))
+                moved += 1
+            except OSError:
+                pass
+        try:
+            left = list(old.iterdir())
+            if all(p.name in _OS_JUNK for p in left):
+                for p in left:
+                    p.unlink()
+                old.rmdir()
+        except OSError:
+            pass
+    return moved
+
+
+def current_report_path(path: str | Path) -> Path:
+    """Where a report recorded at `path` lives now: if it was in a legacy folder and has since been
+    migrated, its place in reports-compact/. Otherwise `path` unchanged."""
+    p = Path(path)
+    if not p.exists() and p.parent.name in LEGACY_REPORTS_DIRNAMES:
+        moved = p.parent.parent / REPORTS_DIRNAME / p.name
+        if moved.exists():
+            return moved
+    return p
 
 
 def os_label() -> str:

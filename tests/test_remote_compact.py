@@ -90,7 +90,7 @@ class Base(unittest.TestCase):
 
     def reports(self) -> list[Path]:
         # chronological: a same-second collision is named <ts>-2-compact-report.md, which sorts first by name
-        return sorted((self.project / "compact-reports").glob("*-compact-report.md"), key=lambda p: p.stat().st_mtime_ns)
+        return sorted((self.project / "reports-compact").glob("*-compact-report.md"), key=lambda p: p.stat().st_mtime_ns)
 
 
 class PromptDetection(Base):
@@ -98,6 +98,7 @@ class PromptDetection(Base):
         self.assertEqual(self.hook("UserPromptSubmit", prompt="fix the bug in parser.py"), "")
         self.assertEqual(self.hook("SessionStart", source="startup"), "")
         self.assertFalse((self.project / ".claude").exists())
+        self.assertFalse((self.project / "reports-compact").exists())
 
     def test_misrouted_compact_plans_in_the_hook(self):
         self.transcript_with(assistant_line(180000))
@@ -204,6 +205,62 @@ class ManualCompaction(Base):
         last = self.reports()[-1].read_text(encoding="utf-8")
         self.assertIn("| Compactions in this session | 2 |", last)
         self.assertIn("bar [150000, 140000]", last)
+
+
+class ReportFolderMigration(Base):
+    """Reports written by <= 1.0.1 in compact-reports/ move to reports-compact/."""
+
+    def legacy(self, *names: str, content: str = "old") -> Path:
+        old = self.project / "compact-reports"
+        old.mkdir(exist_ok=True)
+        for name in names:
+            (old / name).write_text(content, encoding="utf-8")
+        return old
+
+    def test_session_start_renames_the_legacy_folder(self):
+        old = self.legacy("20261212-120222-compact-report.md", "20261212-130000-compact-report.md", ".DS_Store")
+        self.assertEqual(self.hook("SessionStart", source="startup"), "")
+        self.assertFalse(old.exists())
+        self.assertEqual(sorted(p.name for p in self.reports()),
+                         ["20261212-120222-compact-report.md", "20261212-130000-compact-report.md"])
+        self.assertFalse((self.project / ".claude").exists())      # migration alone leaves no state folder
+
+    def test_post_compact_merges_without_overwriting_and_keeps_other_files(self):
+        new = self.project / "reports-compact"
+        new.mkdir()
+        (new / "20261212-120222-compact-report.md").write_text("new", encoding="utf-8")
+        old = self.legacy("20261212-120222-compact-report.md", "20261212-090000-compact-report.md")
+        (old / "my-notes.txt").write_text("mine", encoding="utf-8")
+        self.transcript_with(assistant_line(150000))
+        self.hook("PreCompact", trigger="manual", custom_instructions=None)
+        self.transcript_with(boundary_line(150000, 12000))
+        self.hook("PostCompact", trigger="manual", compact_summary="s")
+        names = sorted(p.name for p in new.iterdir())
+        self.assertIn("20261212-090000-compact-report.md", names)
+        self.assertEqual((new / "20261212-120222-compact-report.md").read_text(encoding="utf-8"), "new")
+        self.assertEqual((new / "20261212-120222-2-compact-report.md").read_text(encoding="utf-8"), "old")
+        self.assertEqual(len(names), 4)                             # 2 migrated + 1 existing + 1 new report
+        self.assertEqual([p.name for p in old.iterdir()], ["my-notes.txt"])
+
+    def test_legacy_folder_without_reports_is_left_alone(self):
+        old = self.legacy("my-notes.txt")
+        self.hook("SessionStart", source="startup")
+        self.assertTrue((old / "my-notes.txt").exists())
+        self.assertFalse((self.project / "reports-compact").exists())
+
+    def test_finisher_follows_a_migrated_report(self):
+        sys.path.insert(0, str(SCRIPTS))
+        try:
+            import rc_common
+        finally:
+            sys.path.remove(str(SCRIPTS))
+        new = self.project / "reports-compact"
+        new.mkdir()
+        (new / "20261212-120222-compact-report.md").write_text("r", encoding="utf-8")
+        recorded = self.project / "compact-reports" / "20261212-120222-compact-report.md"
+        self.assertEqual(rc_common.current_report_path(str(recorded)), new / "20261212-120222-compact-report.md")
+        other = self.project / "elsewhere" / "x-compact-report.md"
+        self.assertEqual(rc_common.current_report_path(other), other)
 
 
 class FallbackFlow(Base):
