@@ -1,0 +1,23 @@
+{
+  "name": "laurent-kling",
+  "owner": {
+    "name": "Laurent Kling",
+    "url": "https://github.com/laurent-kling"
+  },
+  "metadata": {
+    "description": "Claude Code plugins by Laurent Kling."
+  },
+  "plugins": [
+    {
+      "name": "remote-compact",
+      "source": "./plugins/remote-compact",
+      "description": "Run /compact from the Claude iPhone app (Remote Control) on macOS, Windows and Linux, with a Markdown + Mermaid report for every compaction.",
+      "version": "1.0.0",
+      "author": {
+        "name": "Laurent Kling"
+      },
+      "license": "MIT",
+      "keywords": ["compact", "remote-control", "iphone", "context"]
+    }
+  ]
+}

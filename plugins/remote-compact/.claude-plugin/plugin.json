@@ -1,0 +1,13 @@
+{
+  "name": "remote-compact",
+  "version": "1.0.0",
+  "description": "Run /compact from the Claude iPhone app (Remote Control) on macOS, Windows and Linux: a Markdown + Mermaid report for every compaction, and a fallback when /compact arrives as plain text.",
+  "author": {
+    "name": "Laurent Kling",
+    "url": "https://github.com/laurent-kling"
+  },
+  "homepage": "https://github.com/laurent-kling/remote-compact-laurent-kling",
+  "repository": "https://github.com/laurent-kling/remote-compact-laurent-kling",
+  "license": "MIT",
+  "keywords": ["compact", "remote-control", "iphone", "context", "mermaid", "typora"]
+}

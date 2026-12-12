@@ -1,0 +1,52 @@
+{
+  "description": "remote-compact: report every compaction (Markdown + Mermaid) and recover a /compact that Remote Control sent as text",
+  "hooks": {
+    "PreCompact": [
+      {
+        "matcher": "manual|auto",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/compact_hook.py\" PreCompact || python \"${CLAUDE_PLUGIN_ROOT}/scripts/compact_hook.py\" PreCompact",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PostCompact": [
+      {
+        "matcher": "manual|auto",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/compact_hook.py\" PostCompact || python \"${CLAUDE_PLUGIN_ROOT}/scripts/compact_hook.py\" PostCompact",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/compact_hook.py\" UserPromptSubmit || python \"${CLAUDE_PLUGIN_ROOT}/scripts/compact_hook.py\" UserPromptSubmit",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/compact_hook.py\" SessionStart || python \"${CLAUDE_PLUGIN_ROOT}/scripts/compact_hook.py\" SessionStart",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

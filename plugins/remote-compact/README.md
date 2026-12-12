@@ -1,0 +1,18 @@
+# remote-compact
+
+Run `/compact` from the **Claude iPhone app** (Remote Control) on a Claude Code session hosted on Windows, macOS or Linux, and keep a written record of every compaction.
+
+- **One report per compaction**, manual or automatic, from the phone or the terminal. It goes to `compact-reports/<yyyymmdd-hhmmss>-compact-report.md` in the project and holds the tokens before and after, the duration, the trigger, the summary Claude kept and three Mermaid diagrams.
+- **A fallback when `/compact` arrives as plain text.** The `UserPromptSubmit` hook detects it and Claude lists the official commands to send: `/autocompact 100k`, then any message, then a reminder to restore your previous window.
+- **It never writes your settings.**
+
+## Install
+
+```text
+claude plugin marketplace add laurent-kling/remote-compact-laurent-kling
+claude plugin install remote-compact@laurent-kling
+```
+
+It needs Python 3.8+ on the host, as `python3` or `python`. Windows setup, usage from the iPhone, the files it writes and the known limits are in the repository README: <https://github.com/laurent-kling/remote-compact-laurent-kling>.
+
+MIT, © 2026 Laurent Kling.
