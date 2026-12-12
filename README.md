@@ -37,42 +37,55 @@ sequenceDiagram
 
 ## Requirements
 
-- **Claude Code**, signed in with a claude.ai plan (Pro, Max, Team or Enterprise). Remote Control does not work with an API key, Bedrock or Vertex.
+- **Claude Code**, signed in with a claude.ai plan (Pro, Max, Ultra, Team or Enterprise). Remote Control does not work with an API key, Bedrock or Vertex.
 - **Python 3.8 or later.** The plugin uses only the standard library. The hooks try `python3`, then `python`.
+- **On Windows, a shell for the hooks: PowerShell 7 or Git for Windows.**
+  - Without Git for Windows, Claude Code runs hook commands in PowerShell. The `python3 … || python …` fallback in the hook commands needs **PowerShell 7** (`pwsh`), because Windows PowerShell 5.1 has no `||` operator.
+  - With Git for Windows installed, the hooks run in Git Bash instead.
 - **The Claude app** on the iPhone, signed in to the same account.
 
 ## Install on a Windows PC
 
-1. **Install Python** using either of these:
-   - `winget install Python.Python.3.13` in a terminal
-   - the installer from <https://www.python.org/downloads/windows/>, ticking **Add python.exe to PATH**
+The install has to be done **at the PC**. `/plugin` only runs in the local terminal, not from the Claude app through Remote Control. You don't need to quit the session you are in.
 
-   If `python` opens the Microsoft Store, turn off the *App execution aliases* for `python.exe` and `python3.exe` under **Settings → Apps → Advanced app settings → App execution aliases**.
-2. **Install Git for Windows** (<https://git-scm.com/download/win>). Claude Code on Windows uses its Git Bash to run hook commands.
-3. **Open a new terminal and check both tools:**
+1. **Check the prerequisites in PowerShell:**
 
    ```powershell
    python --version
-   claude --version
+   where.exe pwsh
+   where.exe bash
    ```
 
-4. **Add the marketplace and install the plugin.** This installs it for every project of your Windows user:
+   You need:
+   - `python` printing 3.8 or later
+   - at least one of `pwsh` or `bash` found
+2. **Fix what is missing:**
+   - **Python:** run `winget install Python.Python.3.13`, or use the installer from <https://www.python.org/downloads/windows/> and tick **Add python.exe to PATH**. If `python` opens the Microsoft Store, turn off the *App execution aliases* for `python.exe` and `python3.exe` under **Settings → Apps → Advanced app settings → App execution aliases**.
+   - **A hook shell:** run `winget install Microsoft.PowerShell` for PowerShell 7, or install Git for Windows from <https://git-scm.com/download/win>.
+3. **In your Claude Code session on the PC**, type:
 
-   ```powershell
-   claude plugin marketplace add laurent-kling/remote-compact-laurent-kling
-   claude plugin install remote-compact@laurent-kling
+   ```text
+   ! python --version
+   /plugin marketplace add laurent-kling/remote-compact-laurent-kling
+   /plugin install remote-compact@laurent-kling
+   /reload-plugins
    ```
 
-   Inside a Claude Code session, `/plugin marketplace add laurent-kling/remote-compact-laurent-kling` and `/plugin install remote-compact@laurent-kling` do the same.
-5. **Restart Claude Code**, then run `/plugin` to check that `remote-compact` is enabled.
+   - The install should answer `✓ Installed remote-compact. Plugin is now active.`
+   - `/reload-plugins` applies the plugin to the running session without a restart.
+   - The plugin is installed at user scope, so it applies to every project of your Windows account. Add `--scope project` to the install command to limit it to one project.
+4. **Send `/compact` from the iPhone.** A `compact-reports\` folder with a new report appears in the project (see [Use it from the iPhone](#use-it-from-the-iphone)).
 
-**On WSL, macOS or Linux** the steps are the same, without the first two. `python3` is usually there already.
+From a terminal outside Claude Code, the same install is `claude plugin marketplace add laurent-kling/remote-compact-laurent-kling` followed by `claude plugin install remote-compact@laurent-kling`. A session that is already open picks it up on `/reload-plugins`.
 
-To update or remove the plugin:
+**On WSL, macOS or Linux**, follow step 3 only. `python3` and a POSIX shell are usually there already.
 
-```powershell
-claude plugin marketplace update laurent-kling
-claude plugin uninstall remote-compact@laurent-kling
+To update or remove the plugin, inside Claude Code at the PC:
+
+```text
+/plugin marketplace update laurent-kling
+/reload-plugins
+/plugin uninstall remote-compact@laurent-kling
 ```
 
 ## Use it from the iPhone
@@ -110,7 +123,12 @@ The `.claude/remote-compact/` folder is created only when there is something to 
 ## Status and limits
 
 - **macOS:** tested end to end with Claude Code 2.1.346, including a `/compact` sent from the iPhone through Remote Control (236K → 23K tokens, report written).
-- **Windows and Linux:** the unit tests run in GitHub Actions on Windows (Python 3.8 and 3.13), Linux and macOS (Python 3.13). The plugin has not yet been run with Claude Code on a real Windows PC, so please open an issue if a hook misbehaves there.
+- **Windows:** tested end to end on a real PC.
+  - **Setup:** PowerShell 7, no Git for Windows.
+  - **Install:** done in a running session with `/plugin install` and `/reload-plugins`, without a restart.
+  - **Result:** `/compact` sent from the iPhone compacted the session, and the report was written to `compact-reports\`.
+  - **Not tested:** a PC with only Windows PowerShell 5.1 and no Git Bash. The hooks are expected to fail there; see the requirements.
+- **Unit tests:** run in GitHub Actions on Windows (Python 3.8 and 3.13), Linux and macOS (Python 3.13).
 - **Remote Control detection** relies on the undocumented `CLAUDE_CODE_BRIDGE_SESSION_ID` environment variable. If it disappears, reports show "no" for Remote Control but everything else works.
 - **A compaction is itself a large request.** It uses quota like any long prompt.
 

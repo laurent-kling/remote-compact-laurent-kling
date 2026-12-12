@@ -1,6 +1,6 @@
 {
   "name": "remote-compact",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Run /compact from the Claude iPhone app (Remote Control) on macOS, Windows and Linux: a Markdown + Mermaid report for every compaction, and a fallback when /compact arrives as plain text.",
   "author": {
     "name": "Laurent Kling",

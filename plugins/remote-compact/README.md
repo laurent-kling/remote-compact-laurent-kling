@@ -8,11 +8,14 @@ Run `/compact` from the **Claude iPhone app** (Remote Control) on a Claude Code 
 
 ## Install
 
+Inside Claude Code, at the computer (`/plugin` does not run from the phone):
+
 ```text
-claude plugin marketplace add laurent-kling/remote-compact-laurent-kling
-claude plugin install remote-compact@laurent-kling
+/plugin marketplace add laurent-kling/remote-compact-laurent-kling
+/plugin install remote-compact@laurent-kling
+/reload-plugins
 ```
 
-It needs Python 3.8+ on the host, as `python3` or `python`. Windows setup, usage from the iPhone, the files it writes and the known limits are in the repository README: <https://github.com/laurent-kling/remote-compact-laurent-kling>.
+It needs Python 3.8+ on the host, as `python3` or `python`. On Windows it also needs PowerShell 7 or Git for Windows to run the hook commands. Windows setup, usage from the iPhone, the files it writes and the known limits are in the repository README: <https://github.com/laurent-kling/remote-compact-laurent-kling>.
 
 MIT, © 2026 Laurent Kling.
