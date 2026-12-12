@@ -1,5 +1,7 @@
 # remote-compact
 
+[![tests](https://github.com/laurent-kling/remote-compact-laurent-kling/actions/workflows/tests.yml/badge.svg)](https://github.com/laurent-kling/remote-compact-laurent-kling/actions/workflows/tests.yml)
+
 Run `/compact` from the **Claude iPhone app** on a Claude Code session that runs on your **Windows PC**, Mac or Linux machine, and keep a written record of every compaction.
 
 - **Marketplace:** `laurent-kling`
@@ -108,7 +110,7 @@ The `.claude/remote-compact/` folder is created only when there is something to 
 ## Status and limits
 
 - **macOS:** tested end to end with Claude Code 2.1.346, including a `/compact` sent from the iPhone through Remote Control (236K → 23K tokens, report written).
-- **Windows and Linux:** the unit tests run on both in GitHub Actions (see the badge on the Actions tab). The plugin has not yet been run with Claude Code on a real Windows PC, so please open an issue if a hook misbehaves there.
+- **Windows and Linux:** the unit tests run in GitHub Actions on Windows (Python 3.8 and 3.13), Linux and macOS (Python 3.13). The plugin has not yet been run with Claude Code on a real Windows PC, so please open an issue if a hook misbehaves there.
 - **Remote Control detection** relies on the undocumented `CLAUDE_CODE_BRIDGE_SESSION_ID` environment variable. If it disappears, reports show "no" for Remote Control but everything else works.
 - **A compaction is itself a large request.** It uses quota like any long prompt.
 
